@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>URL Shortener</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: system-ui, sans-serif; background: #f4f5f7; color: #222; display: flex; justify-content: center; padding: 4rem 1rem; }
+        .container { background: #fff; width: 100%; max-width: 560px; padding: 2rem; border-radius: 10px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08); }
+        h1 { font-size: 1.6rem; margin-bottom: 1.25rem; }
+        form { display: flex; flex-direction: column; gap: 0.75rem; }
+        label { font-size: 0.85rem; color: #555; }
+        input { padding: 0.7rem; border: 1px solid #ccc; border-radius: 6px; font-size: 1rem; width: 100%; }
+        button { padding: 0.7rem; border: none; border-radius: 6px; background: #2563eb; color: #fff; font-size: 1rem; cursor: pointer; }
+        button:hover { background: #1d4ed8; }
+        .result { margin-top: 1.5rem; padding: 1rem; background: #eef4ff; border-radius: 6px; display: none; }
+        .result a { color: #2563eb; font-weight: 600; word-break: break-all; }
+        .result p { margin-top: 0.4rem; font-size: 0.85rem; color: #555; }
+        .error { margin-top: 1rem; color: #dc2626; display: none; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>URL Shortener</h1>
+    <form id="shortenForm">
+        <label for="url">Long URL</label>
+        <input type="text" id="url" placeholder="https://example.com/some/long/link" required>
+        <label for="days">Expires in (days)</label>
+        <input type="number" id="days" min="1" max="365" value="30">
+        <button type="submit">Shorten</button>
+    </form>
+
+    <div class="result" id="result">
+        <a id="shortLink" href="#" target="_blank"></a>
+        <p id="expires"></p>
+    </div>
+    <p class="error" id="error"></p>
+</div>
+
+<script>
+    const form = document.getElementById('shortenForm');
+    const result = document.getElementById('result');
+    const error = document.getElementById('error');
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        result.style.display = 'none';
+        error.style.display = 'none';
+
+        const days = document.getElementById('days').value;
+        const res = await fetch('/api/urls', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                url: document.getElementById('url').value.trim(),
+                expiresInDays: days ? Number(days) : null
+            })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+            error.textContent = data.error || 'Something went wrong';
+            error.style.display = 'block';
+            return;
+        }
+
+        const link = document.getElementById('shortLink');
+        link.href = data.shortUrl;
+        link.textContent = data.shortUrl;
+        document.getElementById('expires').textContent = 'Expires on ' + new Date(data.expiresAt).toLocaleDateString();
+        result.style.display = 'block';
+        form.reset();
+    });
+</script>
+</body>
+</html>
